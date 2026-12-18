@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I11｜谁的果汁多？ · 互动短剧</title>
+<style>
+:root{--ink:#2b2a26;--green:#2f7d5b;--amber:#f2a531;--cream:#fff8e6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1e2421;font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink)}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;background:#000;overflow:hidden;user-select:none}
+#stage>*{position:absolute;inset:0}
+video{width:100%;height:100%;object-fit:cover;background:#000}
+#bench{width:100%;height:100%;opacity:0;transition:opacity .6s ease;pointer-events:none}
+#bench.on{opacity:1;pointer-events:auto}
+#flash{pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 35%,#fffbe0 0,#ffe27a 30%,rgba(255,226,122,0) 70%)}
+#flash.go{animation:flash 1s ease forwards}
+@keyframes flash{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+/* subtitles */
+/* speech bubbles above each portrait */
+.speech{top:auto !important;bottom:32.5% !important;width:auto;min-width:10.5%;max-width:21%;background:#fff;border:.2vw solid #6b5a3a;border-radius:1.1vw;padding:.5em .75em;font-size:clamp(12px,1.5vw,58px);line-height:1.42;font-weight:700;color:#2b2a26;box-shadow:0 .3vw 0 rgba(0,0,0,.18);opacity:0;transform:translateY(10px) scale(.96);transition:opacity .2s,transform .2s;pointer-events:none}
+.speech.on{opacity:1;transform:none}
+.speech i{display:block;font-style:normal;font-size:.72em;color:#8a7a5c;font-weight:600}
+.speech::after{content:"";position:absolute;bottom:-1.05vw;width:0;height:0;border:1vw solid transparent;border-top:1.1vw solid #fff;filter:drop-shadow(0 .2vw 0 #6b5a3a)}
+#spL{left:1.2% !important;right:auto !important}#spL::after{left:calc(var(--sw,1600px)*.068)}
+#spR{right:1.2% !important;left:auto !important}#spR::after{right:calc(var(--sw,1600px)*.068)}
+/* progress bar along the bottom edge */
+#prog{top:auto !important;bottom:.6% !important;left:21% !important;right:21% !important;display:flex;gap:.7%;pointer-events:auto}
+#prog .seg{flex:1;display:flex;flex-direction:column;align-items:center;gap:.3vw;font:inherit;background:none;border:0;padding:.45vw 0 .35vw;margin:0;cursor:pointer;border-radius:.6vw;transition:background .2s}
+#prog .seg:hover,#prog .seg:focus-visible{background:rgba(255,255,255,.18);outline:none}
+#prog .seg:active i{transform:scaleY(1.4)}
+#prog i{position:relative;display:block;width:100%;height:.5vw;min-height:4px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 .06vw rgba(255,255,255,.65)}
+#prog i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--f,0%);background:#f2a531;border-radius:inherit;transition:width .45s ease}
+#prog span{font-size:clamp(10px,1vw,38px);font-weight:700;color:rgba(255,255,255,.78);text-shadow:0 1px 2px rgba(0,0,0,.45);line-height:1}
+#prog .done span{color:#fff}
+#prog .cur span{color:#ffe28a}
+#prog .cur i{box-shadow:inset 0 0 0 .08vw rgba(255,226,138,.95),0 0 .6vw rgba(255,210,80,.55)}
+/* find the jug inside the video */
+#still{width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .5s}
+#still.on{opacity:1}
+#findLayer{display:none;cursor:pointer}#findLayer.on{display:block}
+#findGlow{position:absolute;left:15.5%;top:64%;width:15%;height:27%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,244,170,.95),rgba(255,214,80,.45) 55%,rgba(255,214,80,0));opacity:0;pointer-events:none}
+.glow-hint #findGlow{animation:breathe2 1.4s ease-in-out infinite}
+@keyframes breathe2{0%,100%{opacity:.15}50%{opacity:.85}}
+.glow-found #findGlow{opacity:1;transform:scale(1.25);transition:opacity .15s,transform .4s}
+.ripple{position:absolute;width:6%;aspect-ratio:1;border-radius:50%;border:.3vw solid rgba(255,255,255,.95);transform:translate(-50%,-50%) scale(.3);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+#spV{left:31% !important;right:auto !important;bottom:73% !important}#spV::after{left:60%}
+/* first-time cues */
+.observing .cup:not(.seen) .ring{stroke:rgba(255,255,255,.95);animation:soft 1.6s ease-in-out infinite}
+@keyframes soft{50%{stroke-opacity:.2}}
+#spot{opacity:0;transition:opacity .4s;pointer-events:none}
+.guiding #spot{animation:spotp 1.4s ease-in-out infinite}
+@keyframes spotp{0%,100%{opacity:.35}50%{opacity:1}}
+.guiding #bulbGlow{opacity:1;animation:beckon 1.4s ease-in-out infinite}.guiding #bulbGlass{fill:#ffd24d}
+@keyframes beckon{0%,100%{opacity:.3}50%{opacity:1}}
+.chip{font-size:clamp(12px,1.45vw,56px);font-weight:800;color:#23372e;background:rgba(255,255,255,.34);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);border:.12vw solid rgba(255,255,255,.75);border-radius:999px;padding:.38em 1.1em;box-shadow:0 .35vw 1.1vw rgba(70,35,0,.16);opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s;pointer-events:none;white-space:nowrap}
+.chip b{color:#b45309;margin-left:.5em}
+#opts.on .chip{opacity:1;transform:none}
+/* options under the scene, between the portraits */
+#opts{top:auto !important;bottom:7.2% !important;left:20% !important;right:20% !important;display:flex;gap:1.6%;justify-content:center;align-items:flex-end;pointer-events:none}
+.opt{font:inherit;flex:0 0 auto;min-width:7.5em;font-size:clamp(13px,1.6vw,61px);font-weight:800;color:#23372e;background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);border:.12vw solid rgba(255,255,255,.75);border-radius:999px;padding:.4em 1.1em;box-shadow:0 .35vw 1.1vw rgba(70,35,0,.18),inset 0 .08vw 0 rgba(255,255,255,.7);cursor:pointer;opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s,background .2s,border-color .2s}
+.opt .ic{display:inline-block;margin-right:.35em}
+#opts.on{pointer-events:auto}#opts.on .opt{opacity:1;transform:none}
+#opts.on .opt:nth-child(2){transition-delay:.08s}#opts.on .opt:nth-child(3){transition-delay:.16s}
+.opt:hover{background:rgba(255,255,255,.45)}.opt.picked{background:rgba(255,232,160,.6);border-color:rgba(242,165,49,.95)}
+.opt.next{min-width:6.5em;background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.9);animation:nudge 1.6s ease-in-out 1s infinite}
+@keyframes nudge{50%{transform:translateX(.4em)}}.opt.next .ic{margin:0 0 0 .35em}
+.opt:active{transform:translateY(.15vw)!important}
+#customers{opacity:0;transition:opacity .6s}.market #customers{opacity:1}
+#customers .sad{display:none}.unfair #custA .happy{display:none}.unfair #custA .sad{display:inline}
+.cup{transition:opacity .5s}
+#gridN{fill:none;stroke:#c97a10;stroke-width:2;stroke-dasharray:6 6;opacity:0;transition:opacity .4s}
+.drag-step #gridN{opacity:.55}
+#cntN,#cntW{opacity:0;transition:opacity .4s;paint-order:stroke;stroke:#fff8e6;stroke-width:6}
+.act6 #cntN,.act6 #cntW{opacity:1}
+.blk2{fill:#f6a623;stroke:#c97a10;stroke-width:3}
+.blk2.grab{cursor:grab}.drag-step .blk2.grab:hover{fill:#f9b648}
+.blk2.dragging{cursor:grabbing;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
+.pop{animation:pop .45s ease-out both}@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+#amounts text{transition:opacity .4s}
+#tickGlow{transition:opacity .3s}.tick-on #tickGlow{opacity:.9;animation:breathe 1.2s ease-in-out infinite}
+.tick-on #jug200{fill:#b45309}
+#bunting{transition:opacity .6s}.open #bunting{opacity:1}
+.src-narrow #cup-narrow .ring,.src-narrow #cup-narrow .lbl,.src-wide #cup-wide .ring,.src-wide #cup-wide .lbl{opacity:0}
+/* start screen */
+#start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2%;background:linear-gradient(rgba(20,28,24,.15),rgba(20,28,24,.55)),url(poster.jpg) center/cover}
+#start h1{margin:0;color:#fff;font-size:clamp(20px,4.2vw,161px);letter-spacing:.06em;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#start p{margin:0;color:#fff;opacity:.9;font-size:clamp(12px,1.5vw,58px)}
+.btn{font:inherit;font-size:clamp(13px,1.6vw,61px);font-weight:700;border:0;border-radius:999px;padding:.6em 1.6em;cursor:pointer;background:var(--amber);color:#3a2400;box-shadow:0 .25em 0 #b86f0e}
+.btn:active{transform:translateY(.15em);box-shadow:0 .1em 0 #b86f0e}
+.btn.ghost{background:rgba(255,255,255,.88);color:#24423a;box-shadow:0 .25em 0 rgba(0,0,0,.25)}
+#start .row{display:flex;gap:1.2em}
+#tag{top:2%;left:1.6%;right:auto;bottom:auto;font-size:clamp(9px,.95vw,36px);color:#fff;background:rgba(0,0,0,.35);padding:.35em .8em;border-radius:999px;pointer-events:none}
+#skip{top:2%;right:1.6%;left:auto;bottom:auto;font-size:clamp(10px,1.05vw,40px);padding:.4em 1em;display:none}
+/* end card */
+#end{display:none;align-items:center;justify-content:center;background:rgba(18,26,22,.55)}
+#end.on{display:flex}
+#end .card{background:var(--cream);border-radius:2.2vw;padding:3% 4%;text-align:center;max-width:56%;box-shadow:0 1vw 3vw rgba(0,0,0,.35)}
+#end h2{margin:0 0 .4em;font-size:clamp(16px,2.4vw,92px)}
+#end p{margin:0 0 1.2em;font-size:clamp(12px,1.35vw,52px);line-height:1.6;color:#4a463d}
+#end .row{display:flex;gap:1em;justify-content:center}
+/* svg bits */
+.cup{cursor:pointer;outline:none}
+.ring{fill:none;stroke:transparent;stroke-width:6;transition:stroke .25s}
+.cup:hover .ring,.cup:focus .ring{stroke:rgba(255,255,255,.75)}
+.cup.seen .ring{stroke:#3d9a6f}
+.cup.hint .ring{stroke:var(--amber);animation:pulse .7s ease-in-out 3}
+@keyframes pulse{50%{stroke-width:14;stroke-opacity:.5}}
+.glass{fill:rgba(205,232,238,.28);stroke:#6f98a3;stroke-width:4;stroke-linejoin:round}
+.juice{fill:#f6a623}
+#ll{pointer-events:none;transition:transform 1s cubic-bezier(.45,.05,.3,1)}
+#llBob{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.wing{transform-box:fill-box;transform-origin:20% 90%;animation:flap .18s ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleY(.55) rotate(-8deg)}}
+#bulbGlow{opacity:0;transition:opacity .25s}
+#bulbGlass{transition:fill .25s}
+.ll-on #bulbGlow{opacity:1;animation:breathe 1.8s ease-in-out infinite}
+.ll-on #bulbGlass{fill:#ffd24d}
+@keyframes breathe{50%{opacity:.55}}
+.blink #bulbGlow{animation:blink2 .9s steps(1) 1}
+.blink #bulbGlass{animation:blinkG .9s steps(1) 1}
+@keyframes blink2{0%,50%{opacity:1}25%,75%,100%{opacity:0}}
+@keyframes blinkG{0%,50%{fill:#ffd24d}25%,75%,100%{fill:#e8eef0}}
+.portrait image{transition:opacity .2s}
+#jugBody{cursor:grab}.pour #jugBody{cursor:pointer}
+#hand.on{opacity:1}#hand.on #handRing{animation:handp 1s ease-in-out infinite}
+@keyframes handp{50%{stroke-width:14}}
+.choose .cup[data-k=narrow] .ring,.choose .cup[data-k=wide] .ring{stroke:var(--amber);animation:pulse 1.2s ease-in-out infinite}
+.jugmove #cup-measure .ring{stroke:transparent !important}
+.picked-cup .ring{stroke:#3d9a6f !important;animation:none !important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="vid" playsinline preload="auto" poster="poster.jpg" src="opening.mp4"></video>
+  <img id="still" src="search_still.jpg" alt="">
+  <div id="findLayer"><div id="findGlow"></div></div>
+  <div id="spV" class="speech"></div>
+
+  <svg id="bench" viewBox="0 0 1600 900" aria-label="果汁铺实验台">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ee"/><stop offset=".55" stop-color="#dfeccf"/><stop offset="1" stop-color="#a9cf86"/></linearGradient>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2a35c"/><stop offset=".12" stop-color="#d4924d"/><stop offset="1" stop-color="#b8743a"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#fff6b8" stop-opacity="1"/><stop offset=".45" stop-color="#ffd54a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient>
+      <clipPath id="jugClip"><path id="jugClipPath" d="M394 362 H552 V640 H394 Z"/></clipPath>
+      <clipPath id="nClip"><path id="nClipPath" d="M758 302 H842 V640 H758 Z"/></clipPath>
+      <clipPath id="wClip"><path id="wClipPath" d="M1032 472 H1248 V640 H1032 Z"/></clipPath>
+      <clipPath id="clipL"><circle cx="150" cy="740" r="118"/></clipPath>
+      <clipPath id="clipR"><circle cx="1450" cy="740" r="118"/></clipPath>
+    </defs>
+    <!-- backdrop: soft forest-market watercolor -->
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <g filter="url(#soft)" opacity=".9">
+      <ellipse cx="120" cy="260" rx="260" ry="210" fill="#8fbf74"/>
+      <ellipse cx="520" cy="210" rx="300" ry="170" fill="#a6cc85"/>
+      <ellipse cx="980" cy="240" rx="320" ry="190" fill="#94c27a"/>
+      <ellipse cx="1450" cy="230" rx="280" ry="210" fill="#86b96d"/>
+      <rect x="300" y="150" width="46" height="420" fill="#9b7350"/>
+      <rect x="1180" y="160" width="52" height="420" fill="#94704e"/>
+      <rect x="1290" y="330" width="210" height="200" rx="10" fill="#e9dcc4"/>
+      <path d="M1270 340 L1395 250 L1520 340Z" fill="#b5865c"/>
+      <ellipse cx="800" cy="560" rx="900" ry="120" fill="#b9d68f"/>
+      <ellipse cx="760" cy="520" rx="380" ry="40" fill="#e2d2b8"/>
+    </g>
+    <!-- awning scallops -->
+    <path d="M0 0 H1600 V30 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0 q-40 34 -80 0Z" fill="#fbf0c8" stroke="#6b5a3a" stroke-width="3"/>
+    <!-- counter -->
+    <rect x="0" y="640" width="1600" height="260" fill="url(#wood)"/>
+    <rect x="0" y="636" width="1600" height="12" fill="#efb877"/>
+    <g stroke="#a8652f" stroke-opacity=".35" stroke-width="3" fill="none">
+      <path d="M40 700 q300 -14 640 2 t700 -4"/><path d="M0 760 q420 18 820 0 t780 8"/><path d="M60 830 q360 -10 760 4 t740 -6"/>
+    </g>
+
+    <g id="customers" style="pointer-events:none">
+      <g id="custA" transform="translate(800 0)">
+        <ellipse cx="-26" cy="118" rx="16" ry="54" fill="#f4efe8" stroke="#5b5046" stroke-width="4"/><ellipse cx="26" cy="118" rx="16" ry="54" fill="#f4efe8" stroke="#5b5046" stroke-width="4"/>
+        <ellipse cx="-26" cy="122" rx="7" ry="36" fill="#f3b8c2"/><ellipse cx="26" cy="122" rx="7" ry="36" fill="#f3b8c2"/>
+        <circle cx="0" cy="210" r="62" fill="#f4efe8" stroke="#5b5046" stroke-width="4"/>
+        <circle cx="-22" cy="200" r="8" fill="#2b2a26"/><circle cx="22" cy="200" r="8" fill="#2b2a26"/>
+        <ellipse cx="0" cy="222" rx="8" ry="6" fill="#e98a9a"/>
+        <path class="mouth happy" d="M-16 238 q16 16 32 0" stroke="#2b2a26" stroke-width="4" fill="none"/>
+        <path class="mouth sad" d="M-16 246 q16 -14 32 0" stroke="#2b2a26" stroke-width="4" fill="none"/>
+      </g>
+      <g id="custB" transform="translate(1140 0)">
+        <circle cx="-48" cy="300" r="24" fill="#a8754a" stroke="#4a3220" stroke-width="4"/><circle cx="48" cy="300" r="24" fill="#a8754a" stroke="#4a3220" stroke-width="4"/>
+        <circle cx="0" cy="360" r="66" fill="#a8754a" stroke="#4a3220" stroke-width="4"/>
+        <ellipse cx="0" cy="380" rx="28" ry="20" fill="#e7c9a2"/>
+        <circle cx="-22" cy="346" r="8" fill="#2b2a26"/><circle cx="22" cy="346" r="8" fill="#2b2a26"/>
+        <ellipse cx="0" cy="372" rx="8" ry="6" fill="#3b2a1e"/>
+        <path class="mouth happy" d="M-14 388 q14 13 28 0" stroke="#2b2a26" stroke-width="4" fill="none"/>
+        <path class="mouth sad" d="M-14 395 q14 -12 28 0" stroke="#2b2a26" stroke-width="4" fill="none"/>
+      </g>
+    </g>
+    <ellipse id="spot" cx="800" cy="470" rx="90" ry="200" fill="url(#glow)"/>
+    <rect id="stream" class="juice" x="0" y="0" width="12" height="0" rx="6" opacity="0"/>
+    <!-- containers: narrow:wide inner width = 1:2.5 ; 200 mL -> narrow 280px, wide 112px -->
+    <g id="cup-measure" class="cup" data-k="measure" tabindex="0" role="button" aria-label="量杯">
+      <rect class="ring" x="352" y="330" width="250" height="330" rx="22"/>
+      <rect id="jugJuice" class="juice" style="pointer-events:none" x="0" y="491" width="1600" height="400" clip-path="url(#jugClip)"/>
+      <g id="jugBody">
+        <rect x="372" y="340" width="250" height="320" fill="transparent"/>
+        <path class="glass" d="M392 360 H554 V642 H392 Z"/>
+        <path class="glass" d="M392 360 l-14 -10" fill="none"/>
+        <path class="glass" d="M554 400 H585 Q600 400 600 418 V500 Q600 520 554 520" fill="none"/>
+        <g stroke="#4f7c87" stroke-width="3"><path d="M392 566 H416 M392 491 H426 M392 416 H416"/></g>
+        <rect id="tickGlow" x="388" y="485" width="112" height="12" rx="6" fill="#ffd54a" opacity="0"/>
+        <text id="jug200" x="432" y="500" font-size="30" font-weight="800" fill="#2f5d68">200</text>
+      </g>
+      <text id="jugLabel" x="474" y="690" text-anchor="middle" font-size="30" font-weight="700" fill="#5a3416">量杯</text>
+    </g>
+    <g id="jar" aria-label="果汁罐">
+      <rect class="ring" x="148" y="300" width="244" height="356" rx="24"/>
+      <rect x="168" y="372" width="204" height="268" rx="34" fill="#e4f0ee" stroke="#6f98a3" stroke-width="5"/>
+      <rect x="176" y="430" width="188" height="204" rx="28" fill="#f6a623"/>
+      <ellipse cx="270" cy="430" rx="94" ry="10" fill="#fbc060"/>
+      <rect x="196" y="342" width="148" height="34" rx="10" fill="#d4a62c" stroke="#7d6418" stroke-width="4"/>
+      <circle cx="270" cy="330" r="16" fill="#d4a62c" stroke="#7d6418" stroke-width="4"/>
+      <path d="M206 600 h-26 v-18 h26" fill="#d4a62c" stroke="#7d6418" stroke-width="4"/>
+      <path d="M190 400 q-6 60 0 140" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6" fill="none"/>
+    </g>
+    <g id="cup-narrow" class="cup" data-k="narrow" tabindex="0" role="button" aria-label="高瘦杯">
+      <rect class="ring" x="730" y="270" width="140" height="390" rx="22"/>
+      <rect id="fillN" class="juice" x="0" y="640" width="1600" height="0" clip-path="url(#nClip)" style="pointer-events:none"/>
+      <g id="nBody"><rect x="740" y="280" width="120" height="372" fill="transparent"/>
+      <path class="glass" d="M756 300 V642 H844 V300"/>
+      <ellipse cx="800" cy="300" rx="44" ry="7" fill="none" stroke="#6f98a3" stroke-width="4"/></g>
+      <text class="lbl" x="800" y="690" text-anchor="middle" font-size="30" font-weight="700" fill="#5a3416">高瘦杯</text>
+    </g>
+    <g id="cup-wide" class="cup" data-k="wide" tabindex="0" role="button" aria-label="矮胖杯">
+      <rect class="ring" x="995" y="440" width="290" height="220" rx="22"/>
+      <rect id="fillW" class="juice" x="0" y="640" width="1600" height="0" clip-path="url(#wClip)" style="pointer-events:none"/>
+      <g id="wBody"><rect x="1015" y="450" width="250" height="202" fill="transparent"/>
+      <path class="glass" d="M1030 470 V642 H1250 V470"/>
+      <ellipse cx="1140" cy="470" rx="110" ry="9" fill="none" stroke="#6f98a3" stroke-width="4"/></g>
+      <text class="lbl" x="1140" y="690" text-anchor="middle" font-size="30" font-weight="700" fill="#5a3416">矮胖杯</text>
+    </g>
+
+    <g id="act6" style="pointer-events:none">
+      <g id="gridN"><rect x="759" y="585" width="40" height="54" rx="6"/><rect x="801" y="585" width="40" height="54" rx="6"/><rect x="759" y="529" width="40" height="54" rx="6"/><rect x="801" y="529" width="40" height="54" rx="6"/><rect x="759" y="473" width="40" height="54" rx="6"/><rect x="801" y="473" width="40" height="54" rx="6"/><rect x="759" y="417" width="40" height="54" rx="6"/><rect x="801" y="417" width="40" height="54" rx="6"/><rect x="759" y="361" width="40" height="54" rx="6"/><rect x="801" y="361" width="40" height="54" rx="6"/></g>
+      <text id="cntN" x="800" y="250" text-anchor="middle" font-size="36" font-weight="900" fill="#7a4a07">0 块</text>
+      <text id="cntW" x="945" y="560" text-anchor="middle" font-size="36" font-weight="900" fill="#7a4a07">0 块</text>
+    </g>
+    <g id="bJug"></g>
+    <g id="bNarrow"></g>
+    <g id="bWide"></g>
+    <g id="amounts" style="pointer-events:none" font-size="40" font-weight="900" fill="#fff" stroke="#9a4a08" stroke-width="5" paint-order="stroke" text-anchor="middle">
+      <text id="amtA" x="800" y="604" opacity="0">100</text><text id="amtB" x="1140" y="604" opacity="0">250</text>
+    </g>
+    <g id="bunting" opacity="0" style="pointer-events:none"><path d="M0 40 Q800 120 1600 40" stroke="#8a6a3a" stroke-width="3" fill="none"/><path d="M14 44 L66 44 L40 96Z" fill="#e25b45" stroke="#6b5a3a" stroke-width="2"/><path d="M109 52 L161 52 L135 104Z" fill="#f2c230" stroke="#6b5a3a" stroke-width="2"/><path d="M204 60 L256 60 L230 112Z" fill="#3d9a6f" stroke="#6b5a3a" stroke-width="2"/><path d="M299 66 L351 66 L325 118Z" fill="#4a8fd6" stroke="#6b5a3a" stroke-width="2"/><path d="M394 71 L446 71 L420 123Z" fill="#f08bb4" stroke="#6b5a3a" stroke-width="2"/><path d="M489 75 L541 75 L515 127Z" fill="#e25b45" stroke="#6b5a3a" stroke-width="2"/><path d="M584 78 L636 78 L610 130Z" fill="#f2c230" stroke="#6b5a3a" stroke-width="2"/><path d="M679 79 L731 79 L705 131Z" fill="#3d9a6f" stroke="#6b5a3a" stroke-width="2"/><path d="M774 80 L826 80 L800 132Z" fill="#4a8fd6" stroke="#6b5a3a" stroke-width="2"/><path d="M869 79 L921 79 L895 131Z" fill="#f08bb4" stroke="#6b5a3a" stroke-width="2"/><path d="M964 78 L1016 78 L990 130Z" fill="#e25b45" stroke="#6b5a3a" stroke-width="2"/><path d="M1059 75 L1111 75 L1085 127Z" fill="#f2c230" stroke="#6b5a3a" stroke-width="2"/><path d="M1154 71 L1206 71 L1180 123Z" fill="#3d9a6f" stroke="#6b5a3a" stroke-width="2"/><path d="M1249 66 L1301 66 L1275 118Z" fill="#4a8fd6" stroke="#6b5a3a" stroke-width="2"/><path d="M1344 60 L1396 60 L1370 112Z" fill="#f08bb4" stroke="#6b5a3a" stroke-width="2"/><path d="M1439 52 L1491 52 L1465 104Z" fill="#e25b45" stroke="#6b5a3a" stroke-width="2"/><path d="M1534 44 L1586 44 L1560 96Z" fill="#f2c230" stroke="#6b5a3a" stroke-width="2"/></g>
+    <!-- portraits (temporary: stills from the opening video) -->
+    <g class="portrait">
+      <circle cx="150" cy="740" r="126" fill="#fff8e6" stroke="#b5743a" stroke-width="5"/>
+      <image id="pAhe" href="ahe_happy.jpg" x="32" y="622" width="236" height="236" clip-path="url(#clipL)"/>
+      <rect x="92" y="846" width="116" height="40" rx="20" fill="#9c2a22"/><text x="150" y="875" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">阿禾</text>
+    </g>
+    <g class="portrait">
+      <circle cx="1450" cy="740" r="126" fill="#fff8e6" stroke="#b5743a" stroke-width="5"/>
+      <image id="pAchoo" href="achoo_smile.jpg" x="1332" y="622" width="236" height="236" clip-path="url(#clipR)"/>
+      <rect x="1392" y="846" width="116" height="40" rx="20" fill="#176686"/><text x="1450" y="875" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">阿嚏</text>
+    </g>
+
+    <g id="hand" opacity="0" style="pointer-events:none">
+      <circle id="handRing" r="46" fill="rgba(255,255,255,.85)" stroke="#f2a531" stroke-width="6"/>
+      <text y="12" text-anchor="middle" font-size="34" font-weight="800" fill="#7a4a07">按住</text>
+    </g>
+    <!-- Liangliang: drawn in code; the child's avatar -->
+    <g id="ll" transform="translate(800 170)">
+      <g id="llBob">
+        <circle id="bulbGlow" cx="-34" cy="52" r="90" fill="url(#glow)"/>
+        <ellipse class="wing" cx="18" cy="-46" rx="34" ry="20" fill="#cfe9f6" stroke="#7fa9bd" stroke-width="3" opacity=".9"/>
+        <ellipse class="wing" cx="40" cy="-30" rx="28" ry="16" fill="#cfe9f6" stroke="#7fa9bd" stroke-width="3" opacity=".8"/>
+        <path d="M-6 -36 Q-14 -70 -22 -84 M10 -38 Q14 -72 22 -86" stroke="#2b2a26" stroke-width="4" fill="none"/>
+        <circle cx="-22" cy="-88" r="9" fill="#f2c230" stroke="#8a6a10" stroke-width="2"/><circle cx="22" cy="-90" r="9" fill="#f2c230" stroke="#8a6a10" stroke-width="2"/>
+        <!-- bulb tail -->
+        <rect x="-44" y="20" width="22" height="18" rx="4" fill="#c9a23a" stroke="#7d6418" stroke-width="2" transform="rotate(35 -33 29)"/>
+        <ellipse id="bulbGlass" cx="-46" cy="56" rx="24" ry="28" fill="#e8eef0" stroke="#7d8e93" stroke-width="3"/>
+        <path d="M-52 50 q6 10 12 0" stroke="#9aa5a8" stroke-width="2.5" fill="none"/>
+        <!-- body -->
+        <circle cx="0" cy="0" r="38" fill="#1f5c5a" stroke="#123a39" stroke-width="3"/>
+        <circle cx="30" cy="10" r="7" fill="#d4a62c" stroke="#7d6418" stroke-width="2"/>
+        <circle cx="-4" cy="-4" r="22" fill="#fff" stroke="#123a39" stroke-width="3"/>
+        <circle id="pupil" cx="2" cy="-2" r="9" fill="#1b1b1b"/>
+        <circle cx="5" cy="-6" r="3" fill="#fff"/>
+        <path d="M-8 22 q8 7 16 0" stroke="#123a39" stroke-width="3" fill="none"/>
+      </g>
+    </g>
+  </svg>
+
+  <div id="flash"></div>
+  <div id="spL" class="speech"></div>
+  <div id="spR" class="speech"></div>
+  <div id="opts"></div>
+  <button id="skip" class="btn ghost">跳过开场 ›</button>
+
+  <div id="start">
+    <h1>谁的果汁多？</h1>
+    <p>开场视频（40 秒，有声音）＋ 第二至第七幕互动：观察 · 猜想 · 倾倒 · 证据 · 原理 · 集市开门</p>
+    <div class="row"><button id="play" class="btn">▶ 从开场看</button><button id="jump" class="btn ghost">直接到互动</button></div>
+  </div>
+
+  <div id="end"><div class="card">
+    <h2>互动到这里结束</h2>
+    <p>后面接结尾视频：两位客人碰杯，第三位客人拿着喇叭形的杯子走来，阿嚏抱起量杯先量 200 毫升；尾声和下集钩子。</p>
+    <div class="row"><button id="again" class="btn">从互动开头玩</button><button id="restart" class="btn ghost">从开场重看</button></div>
+  </div></div>
+
+  <div id="prog" role="navigation" aria-label="进度，点一段跳到那一幕"><button class="seg" data-a="0" aria-label="跳到开场"><i></i><span>开场</span></button><button class="seg" data-a="1" aria-label="跳到观察"><i></i><span>观察</span></button><button class="seg" data-a="2" aria-label="跳到猜想"><i></i><span>猜想</span></button><button class="seg" data-a="3" aria-label="跳到倾倒"><i></i><span>倾倒</span></button><button class="seg" data-a="4" aria-label="跳到证据"><i></i><span>证据</span></button><button class="seg" data-a="5" aria-label="跳到原理"><i></i><span>原理</span></button><button class="seg" data-a="6" aria-label="跳到集市"><i></i><span>集市</span></button></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const vid=$('#vid'),bench=$('#bench'),ll=$('#ll'),llBob=$('#llBob'),stage=$('#stage'),opts=$('#opts');
+const setSW=()=>stage.style.setProperty('--sw',stage.clientWidth+'px');setSW();addEventListener('resize',setSW);
+let timers=[];const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+const clearAll=()=>{timers.forEach(clearTimeout);timers=[]};
+
+function say(who,line){
+  const left=who.startsWith('阿禾'), el=left?$('#spL'):$('#spR'), other=left?$('#spR'):$('#spL');
+  const note=(who.match(/（(.*?)）/)||[])[1];
+  el.innerHTML=(note?`<i>${note}</i>`:'')+line; other.classList.remove('on');
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+function hush(){$('#spL').classList.remove('on');$('#spR').classList.remove('on');$('#spV').classList.remove('on')}
+/* options under the scene */
+function showOpts(list,onPick){
+  opts.innerHTML=''; list.forEach(o=>{const b=document.createElement('button');b.className='opt';b.dataset.v=o.v;
+    b.innerHTML=`<span class="ic">${o.ic}</span>${o.t}`;b.onclick=()=>onPick(o.v,b);opts.appendChild(b)});
+  requestAnimationFrame(()=>opts.classList.add('on'));
+}
+function hideOpts(){opts.classList.remove('on')}
+function showChip(html){opts.innerHTML=`<div class="chip">${html}</div>`;requestAnimationFrame(()=>opts.classList.add('on'))}
+/* Liangliang guides: hovers over the cup to tap next, tail light beckoning, a pool of light on the cup */
+const SPOT={narrow:[800,470,95,210],wide:[1140,555,160,120],measure:[474,500,140,180]};
+function guideTo(k){
+  if(!k){bench.classList.remove('guiding');return}
+  const [cx,cy,rx,ry]=SPOT[k],sp=$('#spot');sp.setAttribute('cx',cx);sp.setAttribute('cy',cy);sp.setAttribute('rx',rx);sp.setAttribute('ry',ry);
+  const [x,y]=ABOVE[k]; llMove(x,y-40); bench.classList.add('guiding');
+}
+function showNext(fn,delay=900){later(()=>{opts.innerHTML='';const b=document.createElement('button');b.className='opt next';b.innerHTML='继续<span class="ic">›</span>';
+  b.onclick=()=>{hideOpts();fn()};opts.appendChild(b);requestAnimationFrame(()=>opts.classList.add('on'))},delay)}
+function toView(el){const r=el.getBoundingClientRect(),S=stage.getBoundingClientRect();return[(r.left+r.width/2-S.left)/S.width*1600,(r.top-S.top)/S.height*900]}
+vid.addEventListener('ended',toBench);
+/* progress: act index 0..6, fraction of the current act */
+const segEls=[...document.querySelectorAll('#prog .seg')];
+function prog(a,f=0){segEls.forEach((el,i)=>{const v=i<a?1:i===a?Math.max(0,Math.min(1,f)):0;
+  el.querySelector('i').style.setProperty('--f',(v*100)+'%');el.classList.toggle('done',i<a||(i===a&&v>=1));el.classList.toggle('cur',i===a&&v<1)})}
+let inVideo=false;
+vid.addEventListener('timeupdate',()=>{if(inVideo&&vid.duration)prog(0,vid.currentTime/vid.duration)});
+/* find-the-jug, inside the opening video */
+const PAUSE_AT=31.15, JUG={x0:165,x1:345,y0:450,y1:665}; // frame px (1280x720)
+let vidSearch='idle', vTries=0;
+function watchVid(){ if(!inVideo)return;
+  if(vidSearch==='idle'&&!vid.paused&&vid.currentTime>=PAUSE_AT-0.02)startVidSearch();
+  requestAnimationFrame(watchVid)}
+function sayV(line){const el=$('#spV');el.textContent=line;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+function startVidSearch(){
+  vidSearch='active'; vTries=0; vid.pause(); vid.currentTime=PAUSE_AT;
+  $('#still').classList.add('on'); $('#findLayer').className='on';
+  sayV('亮亮，帮我们找找量杯！');
+  later(()=>showChip('量杯藏在哪儿？点一点'),600);
+  later(()=>{if(vidSearch==='active')$('#findLayer').classList.add('glow-hint')},8000);
+}
+function endVidSearch(){$('#still').classList.remove('on');$('#findLayer').className='';$('#spV').classList.remove('on')}
+$('#findLayer').addEventListener('click',e=>{
+  if(vidSearch!=='active')return;
+  const r=stage.getBoundingClientRect(), fx=(e.clientX-r.left)/r.width*1280, fy=(e.clientY-r.top)/r.height*720;
+  const rp=document.createElement('div');rp.className='ripple';rp.style.left=(fx/12.8)+'%';rp.style.top=(fy/7.2)+'%';$('#findLayer').appendChild(rp);setTimeout(()=>rp.remove(),700);
+  if(fx>=JUG.x0&&fx<=JUG.x1&&fy>=JUG.y0&&fy<=JUG.y1){
+    vidSearch='done'; hideOpts(); $('#spV').classList.remove('on');
+    $('#findLayer').classList.remove('glow-hint'); $('#findLayer').classList.add('glow-found');
+    later(()=>{$('#still').classList.remove('on'); vid.play().catch(()=>{})},450);
+    later(()=>{$('#findLayer').className=''},1300);
+  } else { vTries++; if(vTries>=2)$('#findLayer').classList.add('glow-hint'); }
+});
+prog(0,0);
+
+/* Liangliang */
+function llTo(x,y){ll.setAttribute('transform',`translate(${x} ${y})`);ll.style.transform=''}
+// use CSS transform for smooth transition
+function llMove(x,y){ll.style.transform=`translate(${x}px,${y}px)`}
+function llLight(on){bench.classList.toggle('ll-on',on)}
+function llBlink(){bench.classList.remove('blink');void bench.getBBox;requestAnimationFrame(()=>{bench.classList.add('blink');later(()=>bench.classList.remove('blink'),950)})}
+const pAhe=$('#pAhe'),pAchoo=$('#pAchoo');
+function face(who,name){(who==='ahe'?pAhe:pAchoo).setAttribute('href',name+'.jpg')}
+
+/* positions in viewBox units (Liangliang group origin is body centre) */
+const HOME=[630,160];
+const ABOVE={measure:[474,300],narrow:[800,220],wide:[1140,370]};
+const BUB={'变多了':[410,110],'一样多':[800,110],'变少了':[1190,110]};
+ll.removeAttribute('transform');ll.style.transformBox='view-box';
+
+/* ---------- act 2: observe ---------- */
+const LINES={
+ narrow:{who:'阿禾',line:'又高又细！',f:['ahe','ahe_happy']},
+ wide:{who:'阿嚏',line:'又矮又胖！',f:['achoo','achoo_down']},
+ measure:{who:'阿禾',line:'里面有 200 毫升果汁。',f:['ahe','ahe_wow']}
+};
+let seen=new Set(),phase='idle',hintT=0;
+function armHint(){clearTimeout(hintT);hintT=later(()=>{ if(phase!=='observe')return;
+  const k=['narrow','wide','measure'].find(x=>!seen.has(x)); if(!k)return;
+  guideTo(k); llBlink();
+  const c=document.querySelector('#cup-'+k); c.classList.remove('hint'); void c.getBBox(); c.classList.add('hint');
+  later(()=>c.classList.remove('hint'),2200); armHint();
+ },6000)}
+function observe(k){
+  if(phase!=='observe')return;
+  document.querySelectorAll('.cup').forEach(c=>c.classList.remove('hint'));
+  seen.add(k); document.querySelector('#cup-'+k).classList.add('seen'); prog(1,seen.size/3);
+  guideTo(null); if(seen.size<3)showChip(`点一点杯子<b>${seen.size} / 3</b>`);
+  llMove(...ABOVE[k]); llLight(true);
+  const nextK=['narrow','wide','measure'].find(x=>!seen.has(x)); if(nextK)later(()=>{if(phase==='observe'&&!seen.has(nextK))guideTo(nextK)},1600);
+  const L=LINES[k]; face(...L.f); say(L.who,L.line);
+  if(seen.size===3){ phase='wait'; clearTimeout(hintT); bench.classList.remove('observing'); hideOpts();
+    later(()=>{face('ahe','ahe_happy');face('achoo','achoo_smile');llMove(...HOME);say('阿禾','亮亮真是个果汁检验员！');showNext(toPredict)},2200);
+  } else armHint();
+}
+document.querySelectorAll('.cup').forEach(c=>{
+  c.addEventListener('click',()=>observe(c.dataset.k));
+  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();observe(c.dataset.k)}});
+});
+
+/* ---------- act 3: predict ---------- */
+function toPredict(){
+  prog(2,0);
+  phase='predict-intro'; llLight(false); llMove(970,360);
+  face('achoo','achoo_think'); say('阿嚏','倒进高杯，会变多吗？');
+  later(()=>{face('ahe','ahe_think');say('阿禾','亮亮，你觉得呢？');},2400);
+  later(()=>{phase='predict';showOpts([{v:'变多了',ic:'↑',t:'变多了'},{v:'一样多',ic:'＝',t:'一样多'},{v:'变少了',ic:'↓',t:'变少了'}],(v,b)=>guess(v,b));},3600);
+}
+function guess(g,btn){
+  if(phase!=='predict')return; phase='guessed'; prog(2,1);
+  opts.querySelectorAll('.opt').forEach(b=>b.classList.toggle('picked',b===btn));
+  const [x,y]=toView(btn); llMove(x,y-80); llLight(true);
+  face('achoo','achoo_smile'); face('ahe','ahe_happy');
+  later(()=>{opts.querySelectorAll('.opt:not(.picked)').forEach(b=>b.style.opacity=0)},400);
+  showNext(toPour,1100);
+}
+/* ---------- act 4: pour (jug -> cup A, then cup A -> cup B, both by the child) ---------- */
+const stream=$('#stream'),hand=$('#hand');
+const COS=Math.cos(52*Math.PI/180),SIN=Math.sin(52*Math.PI/180),TILT=-52,RATE_ML=40;
+const C={
+ jug:{body:$('#jugBody'),clip:$('#jugClipPath'),juice:$('#jugJuice'),pivot:[392,360],H:280,W:162,rate:.747,vol:200},
+ narrow:{body:$('#nBody'),clip:$('#nClipPath'),juice:$('#fillN'),pivot:[756,300],H:340,W:88,rate:1.4,vol:0},
+ wide:{body:$('#wBody'),clip:$('#wClipPath'),juice:$('#fillW'),pivot:[1030,470],H:170,W:220,rate:.56,vol:0}
+};
+Object.values(C).forEach(c=>c.pose={dx:0,dy:0,t:0});
+const LIP={'jug>narrow':[812,250],'jug>wide':[1080,320],'narrow>wide':[1062,300],'wide>narrow':[790,252],'narrow>jug':[520,300],'wide>jug':[500,300]};
+let S=null,T=null,pouring=false,said=false,pourHintT=0,raf=0,step=0,firstCup='narrow';
+function setPose(c,dx,dy,t){c.pose={dx,dy,t};const tr=`translate(${dx} ${dy}) rotate(${TILT*t} ${c.pivot[0]} ${c.pivot[1]})`;c.body.setAttribute('transform',tr);c.clip.setAttribute('transform',tr)}
+function drawC(c){
+  const {dx,dy,t}=c.pose;
+  const up=640+dy-c.vol*c.rate, lipY=c.pivot[1]+dy;
+  const tilted=lipY+6+(1-Math.min(1,c.vol/200))*(c.H*COS-6);
+  const y=up+(tilted-up)*t;
+  c.juice.setAttribute('y',y); c.juice.setAttribute('height',c.vol<.3?0:700);
+}
+function drawAll(){Object.values(C).forEach(drawC);
+  if(pouring&&S&&S.vol>0&&S.pose.t>=1){const lx=S.pivot[0]+S.pose.dx,ly=S.pivot[1]+S.pose.dy,ty=640-T.vol*T.rate;
+    stream.setAttribute('x',lx-6+Math.sin(performance.now()/60)*1.5);stream.setAttribute('y',ly);stream.setAttribute('height',Math.max(0,ty-ly));stream.setAttribute('opacity',1)}
+  else stream.setAttribute('opacity',0)}
+let gen=0;
+function tween(ms,fn,done){const g=gen,t0=performance.now();function stepF(now){if(g!==gen)return;const k=Math.min(1,(now-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;fn(e);k<1?requestAnimationFrame(stepF):done&&done()}requestAnimationFrame(stepF)}
+function resetPour(){cancelAnimationFrame(raf);pouring=false;S=T=null;step=0;said=false;clearTimeout(pourHintT);
+  C.jug.vol=200;C.narrow.vol=0;C.wide.vol=0;Object.values(C).forEach(c=>setPose(c,0,0,0));drawAll();
+  hand.classList.remove('on');bench.classList.remove('choose','pour','jugmove','src-narrow','src-wide','tick-on','market','unfair','open');$('#amtA').setAttribute('opacity',0);$('#amtB').setAttribute('opacity',0);
+  document.querySelectorAll('.cup').forEach(c=>c.classList.remove('picked-cup'));$('#jugLabel').style.opacity=1}
+function toPour(){
+  prog(3,0);
+  phase='choose'; hush(); hideOpts(); resetPour();
+  document.querySelectorAll('.cup').forEach(c=>c.classList.remove('seen'));
+  face('ahe','ahe_happy'); face('achoo','achoo_smile'); llMove(800,190); llLight(true);
+  say('阿禾','倒倒看！用哪个杯子？');
+  later(()=>{bench.classList.add('choose');showOpts([{v:'narrow',ic:'▯',t:'高瘦杯'},{v:'wide',ic:'▭',t:'矮胖杯'}],v=>act4Pick(v))},900);
+}
+let onPoured=null,reactOn=true;
+function beginPour(src,dst,done,react=true){
+  hideOpts(); phase='moving'; S=C[src]; T=C[dst]; S.key=src; T.key=dst; said=false; onPoured=done; reactOn=react;
+  bench.classList.remove('choose');
+  document.querySelectorAll('.cup').forEach(c=>c.classList.remove('picked-cup'));
+  if(dst!=='jug')document.querySelector('#cup-'+dst).classList.add('picked-cup');
+  if(src==='jug'){bench.classList.add('jugmove');$('#jugLabel').style.opacity=0}else bench.classList.add('src-'+src);
+  const [lx,ly]=LIP[src+'>'+dst], dx=lx-S.pivot[0], dy=ly-S.pivot[1];
+  llMove(Math.min(1450,lx+(S.W*COS+S.H*SIN)/2+40),Math.max(110,ly-170));
+  tween(1000,e=>{setPose(S,dx*e,dy*e-Math.sin(Math.PI*e)*60,e);drawAll()},()=>{setPose(S,dx,dy,1);drawAll();phase='pouring';
+    const hx=lx+(S.H*SIN+S.W*COS)/2, hy=ly+(S.H*COS-S.W*SIN)/2;
+    hand.setAttribute('transform',`translate(${hx} ${hy})`);hand.classList.add('on');bench.classList.add('pour');showChip('按住杯子，倒果汁');armPourHint();last=0;loop()});
+}
+function armPourHint(){clearTimeout(pourHintT);pourHintT=setTimeout(()=>{if(phase!=='pouring'||pouring)return;llBlink();hand.classList.remove('on');void hand.getBBox();hand.classList.add('on');armPourHint()},6000)}
+let last=0;
+function loop(){raf=requestAnimationFrame(t=>{const dt=last?Math.min(.05,(t-last)/1000):0;last=t;
+  if(pouring&&S.vol>0){const d=Math.min(S.vol,dt*RATE_ML);S.vol-=d;T.vol+=d;
+    if(reactOn&&!said&&T.vol>=110){said=true;
+      if(T.key==='narrow'){face('achoo','achoo_wow');face('ahe','ahe_wow');say('阿嚏','好高！')}
+      else{face('achoo','achoo_down');face('ahe','ahe_worry');say('阿嚏','好矮！')}}
+    if(T.key==='jug'&&T.vol>=199.9)bench.classList.add('tick-on');
+    if(S.vol<=0){S.vol=0;T.vol=Math.round(T.vol*10)/10;finishPour();}}
+  drawAll(); if(phase==='pouring')loop()})}
+function finishPour(){pouring=false;phase='poured';hand.classList.remove('on');hideOpts();bench.classList.remove('pour');clearTimeout(pourHintT);
+  const src=S, k=S.key, cb=onPoured;
+  later(()=>{const sx=src.pose.dx,sy=src.pose.dy;tween(1000,e=>{setPose(src,sx*(1-e),sy*(1-e)-Math.sin(Math.PI*e)*150,1-e);drawAll()},
+    ()=>{setPose(src,0,0,0);drawAll();if(k==='jug')$('#jugLabel').style.opacity=1;bench.classList.remove('jugmove','src-narrow','src-wide')})},400);
+  if(cb)cb();
+}
+/* act 4 driver: jug -> A, then A -> B */
+function act4Pick(v){if(phase!=='choose')return;firstCup=v;beginPour('jug',v,afterPour1)}
+function afterPour1(){
+  prog(3,.5);
+  later(()=>llMove(...HOME),1400);
+  showNext(()=>{const other=firstCup==='narrow'?'wide':'narrow';
+    face('ahe','ahe_happy');face('achoo','achoo_smile');
+    say('阿禾',other==='wide'?'再倒进矮胖杯！':'再倒进高瘦杯！');
+    later(()=>beginPour(firstCup,other,afterPour2),900)},1800);
+}
+function afterPour2(){
+  prog(3,1);
+  later(()=>{llMove(...HOME);face('achoo','achoo_think');face('ahe','ahe_think');say('阿嚏','一会儿高，一会儿矮……到底变没变多？')},1500);
+  showNext(toEvidence,2600);
+}
+
+/* ---------- act 5: evidence ---------- */
+let evHintT=0;
+function toEvidence(){
+  prog(4,0);
+  phase='evidence'; document.querySelectorAll('.cup').forEach(c=>c.classList.remove('picked-cup','seen'));
+  face('ahe','ahe_think'); say('阿禾','用什么比一比呢？'); llMove(...HOME); llLight(false);
+  later(()=>showChip('点一样东西，用它比一比'),900);
+  armEvHint();
+}
+function armEvHint(){clearTimeout(evHintT);evHintT=later(()=>{if(phase!=='evidence')return;
+  const [x,y]=ABOVE.measure; llMove(800+(x-800)*.55,170+(y-170)*.55); llBlink();
+  const c=$('#cup-measure'); c.classList.remove('hint'); void c.getBBox(); c.classList.add('hint');
+  later(()=>c.classList.remove('hint'),2200); armEvHint()},6000)}
+function evidencePick(k){
+  if(phase!=='evidence')return;
+  if(k!=='measure'){const [x,y]=ABOVE[k]; llMove(x,y); llLight(false); face('achoo','achoo_think'); say('阿嚏','这个比不出来。'); armEvHint(); return}
+  clearTimeout(evHintT); phase='moving'; $('#cup-measure').classList.remove('hint'); hideOpts();
+  llMove(474,300); llLight(true); face('ahe','ahe_wow'); say('阿禾','对，倒回量杯！');
+  const from=C.narrow.vol>C.wide.vol?'narrow':'wide';
+  later(()=>beginPour(from,'jug',()=>{
+    later(()=>{face('achoo','achoo_wow');face('ahe','ahe_happy');llMove(474,300);say('阿嚏','还是 200！');prog(4,1)},900);
+    showNext(toPrinciple,2400);
+  },false),1200);
+}
+
+/* ---------- act 6: blocks — the child stacks them into the tall glass, then pours them into the wide one ---------- */
+const NS='http://www.w3.org/2000/svg', bJug=$('#bJug'), bNarrow=$('#bNarrow'), bWide=$('#bWide');
+const slotN=i=>[758+(i%2)*42+21, 640-(Math.floor(i/2)+1)*56+28];
+const slotW=i=>[1032+(i%5)*43.2+21.6, 640-(Math.floor(i/5)+1)*56+28];
+const slotJ=i=>{const r=Math.floor(i/3),c=i%3;return i===9?[473,640-4*56+28]:[427+c*46,640-(r+1)*56+28]};
+let blocks=[], nCount=0, wCount=0, dragB=null, dragOff=[0,0], p6HintT=0, pourB=false, pourAcc=0, pourRaf=0;
+function bPos(b,x,y,a=0){b._p=[x,y,a];b.setAttribute('transform',`translate(${x} ${y}) rotate(${a})`)}
+function svgPt(e){const pt=bench.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(bench.getScreenCTM().inverse())}
+function resetAct6(){cancelAnimationFrame(pourRaf);clearTimeout(p6HintT);pourB=false;dragB=null;
+  [bJug,bNarrow,bWide].forEach(g=>g.innerHTML='');bNarrow.removeAttribute('transform');blocks=[];nCount=0;wCount=0;
+  bench.classList.remove('act6','drag-step');$('#cntN').textContent='0 块';$('#cntW').textContent='0 块'}
+function toPrinciple(){
+  prog(5,0); resetAct6();
+  phase='principle'; bench.classList.remove('tick-on'); hush();
+  face('achoo','achoo_think'); say('阿嚏','那高杯怎么看着多？');
+  later(()=>{llMove(474,280);llLight(true);llBlink()},1200);
+  later(()=>{ // the juice in the jug becomes 10 blocks
+    C.jug.vol=0; drawAll();
+    for(let i=0;i<10;i++){const r=document.createElementNS(NS,'rect');r.setAttribute('x',-20);r.setAttribute('y',-27);r.setAttribute('width',40);r.setAttribute('height',54);r.setAttribute('rx',6);
+      r.setAttribute('class','blk2 grab');const g=document.createElementNS(NS,'g');g.appendChild(r);const [x,y]=slotJ(i);bPos(g,x,y);g._home=[x,y];g._idx=i;
+      r.style.animationDelay=(i*40)+'ms';r.classList.add('pop');bJug.appendChild(g);blocks.push(g);g.addEventListener('pointerdown',e=>grab(e,g))}
+    bench.classList.add('act6','drag-step'); phase='p6-drag';
+    showChip('把方块拖进高瘦杯<b>0 / 10</b>'); armP6Hint();
+  },2200);
+}
+function armP6Hint(){clearTimeout(p6HintT);p6HintT=setTimeout(()=>{if(phase!=='p6-drag'||dragB)return;
+  const b=blocks.filter(g=>g.parentNode===bJug).sort((a,c)=>a._p[1]-c._p[1])[0]; if(b){llMove(b._p[0]+30,b._p[1]-80);llBlink()} armP6Hint()},6000)}
+function grab(e,g){
+  if(phase!=='p6-drag'||g.parentNode!==bJug)return; e.preventDefault();
+  dragB=g; g.firstChild.classList.add('dragging'); bJug.appendChild(g); // on top
+  const p=svgPt(e); dragOff=[g._p[0]-p.x,g._p[1]-p.y];
+  ll.style.transition='transform .25s ease-out'; clearTimeout(p6HintT);
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+}
+window.addEventListener('pointermove',e=>{if(!dragB)return;const p=svgPt(e),x=p.x+dragOff[0],y=p.y+dragOff[1];bPos(dragB,x,y);llMove(x+34,y-70)});
+window.addEventListener('pointerup',e=>{if(!dragB)return;const g=dragB;dragB=null;g.firstChild.classList.remove('dragging');ll.style.transition='';
+  const [x,y]=g._p; const inN=x>720&&x<880&&y>230&&y<680;
+  if(inN&&nCount<10){const i=nCount++;const [tx,ty]=slotN(i);
+    tween(380,e2=>bPos(g,x+(tx-x)*e2,y+(ty-y)*e2),()=>{bPos(g,tx,ty);g.firstChild.classList.remove('grab');bNarrow.appendChild(g)});
+    $('#cntN').textContent=nCount+' 块'; prog(5,nCount/20);
+    if(nCount<10){showChip(`把方块拖进高瘦杯<b>${nCount} / 10</b>`);armP6Hint()}
+    else{phase='p6-full';hideOpts();bench.classList.remove('drag-step');llMove(800,170);
+      later(()=>{face('achoo','achoo_wow');face('ahe','ahe_wow');say('阿嚏','叠了 5 层，好高！')},500);
+      showNext(p6Pour,1600)}
+  } else {const [hx,hy]=g._home; tween(350,e2=>bPos(g,x+(hx-x)*e2,y+(hy-y)*e2),()=>bPos(g,hx,hy)); llBlink(); armP6Hint()}
+});
+/* step 2: pour the stack from the tall glass into the wide glass */
+function narrowT(){const {dx,dy,t}=C.narrow.pose;return `translate(${dx} ${dy}) rotate(${TILT*t} ${C.narrow.pivot[0]} ${C.narrow.pivot[1]})`}
+function toWorld(x,y){const {dx,dy,t}=C.narrow.pose,[cx,cy]=C.narrow.pivot,a=TILT*t*Math.PI/180,X=x-cx,Y=y-cy;return[cx+X*Math.cos(a)-Y*Math.sin(a)+dx,cy+X*Math.sin(a)+Y*Math.cos(a)+dy]}
+function p6Pour(){
+  phase='p6-move'; said=false; $('#cntN').style.opacity=0; face('ahe','ahe_happy'); face('achoo','achoo_smile'); say('阿禾','倒进矮胖杯！');
+  bench.classList.add('src-narrow'); document.querySelector('#cup-wide').classList.add('picked-cup');
+  const [lx,ly]=LIP['narrow>wide'], dx=lx-C.narrow.pivot[0], dy=ly-C.narrow.pivot[1];
+  llMove(lx+(C.narrow.W*COS+C.narrow.H*SIN)/2+40,ly-170);
+  tween(1000,e=>{setPose(C.narrow,dx*e,dy*e-Math.sin(Math.PI*e)*60,e);bNarrow.setAttribute('transform',narrowT());drawAll()},()=>{
+    setPose(C.narrow,dx,dy,1);bNarrow.setAttribute('transform',narrowT());phase='p6-pour';
+    const hx=lx+(C.narrow.H*SIN+C.narrow.W*COS)/2, hy=ly+(C.narrow.H*COS-C.narrow.W*SIN)/2;
+    hand.setAttribute('transform',`translate(${hx} ${hy})`);hand.classList.add('on');showChip('按住高瘦杯，倒进矮胖杯');armPourHint6()});
+}
+function armPourHint6(){clearTimeout(pourHintT);pourHintT=setTimeout(()=>{if(phase!=='p6-pour'||pourB)return;llBlink();hand.classList.remove('on');void hand.getBBox();hand.classList.add('on');armPourHint6()},6000)}
+function startPourB(e){if(phase!=='p6-pour')return;e.preventDefault();pourB=true;pourAcc=.25;hand.classList.remove('on');clearTimeout(pourHintT);let last=0;
+  const step=t=>{const dt=last?Math.min(.05,(t-last)/1000):0;last=t;
+    if(pourB&&phase==='p6-pour'){pourAcc+=dt;if(pourAcc>=.3){pourAcc=0;dropOne()}pourRaf=requestAnimationFrame(step)}};
+  pourRaf=requestAnimationFrame(step)}
+$('#nBody').addEventListener('pointerdown',startPourB);
+bNarrow.addEventListener('pointerdown',startPourB);
+window.addEventListener('pointerup',()=>{if(pourB){pourB=false;if(phase==='p6-pour')armPourHint6()}});
+function dropOne(){
+  const left=[...bNarrow.children]; if(!left.length)return;
+  const g=left.sort((a,b)=>a._p[1]-b._p[1])[0]; // top of the stack goes first
+  const [wx,wy]=toWorld(g._p[0],g._p[1]), a0=TILT*C.narrow.pose.t; bWide.appendChild(g); bPos(g,wx,wy,a0);
+  const i=wCount++, [tx,ty]=slotW(i);
+  tween(520,e=>{bPos(g,wx+(tx-wx)*e,wy+(ty-wy)*e,a0*(1-e))},()=>bPos(g,tx,ty,0));
+  $('#cntN').textContent=(10-wCount)+' 块'; $('#cntW').textContent=wCount+' 块'; prog(5,.5+wCount/20);
+  if(wCount===5&&!said){said=true;face('achoo','achoo_down');say('阿嚏','变矮了！')}
+  if(wCount===10){phase='p6-done';pourB=false;hand.classList.remove('on');hideOpts();clearTimeout(pourHintT);
+    later(()=>{const sx=C.narrow.pose.dx,sy=C.narrow.pose.dy;tween(1000,e=>{setPose(C.narrow,sx*(1-e),sy*(1-e)-Math.sin(Math.PI*e)*150,1-e);bNarrow.setAttribute('transform',narrowT());drawAll()},
+      ()=>{setPose(C.narrow,0,0,0);bNarrow.removeAttribute('transform');bench.classList.remove('src-narrow')})},600);
+    later(()=>{face('achoo','achoo_wow');face('ahe','ahe_happy');llMove(1140,330);say('阿嚏','杯子窄，就叠得高！')},1900);
+    showNext(()=>{$('#cntN').style.opacity='';toMarket()},3200);
+  }
+}
+
+/* ---------- act 7: market opens ---------- */
+function toMarket(){
+  prog(6,0);
+  phase='market'; hideOpts(); resetAct6(); bench.classList.remove('unfair'); bench.classList.add('market');
+  C.jug.vol=200; C.narrow.vol=0; C.wide.vol=0; drawAll();
+  face('ahe','ahe_happy'); face('achoo','achoo_smile'); llMove(600,170); llLight(false);
+  later(()=>say('阿禾','客人来啦！怎么倒才一样多？'),700);
+  later(()=>{face('achoo','achoo_think');say('阿嚏','倒到一样高？')},2600);
+  later(marketChoice,3600);
+}
+function marketChoice(){
+  phase='market';
+  showOpts([{v:'height',ic:'＝',t:'倒到一样高'},{v:'measure',ic:'▯',t:'都量 200 毫升'}],(v,b)=>{
+    if(phase!=='market')return; opts.querySelectorAll('.opt').forEach(o=>o.classList.toggle('picked',o===b));
+    const [x,y]=toView(b); llMove(x,y-80); llLight(true);
+    later(()=>{hideOpts(); v==='height'?sameHeight():measureBoth()},700);
+  });
+}
+function sameHeight(){
+  phase='busy'; C.jug.vol=200;
+  tween(1600,e=>{C.narrow.vol=100*e;C.wide.vol=250*e;drawAll()},()=>{
+    $('#amtA').setAttribute('opacity',1);$('#amtB').setAttribute('opacity',1);bench.classList.add('unfair');
+    face('achoo','achoo_wow');face('ahe','ahe_worry');say('阿嚏','不公平！');
+    showNext(()=>{$('#amtA').setAttribute('opacity',0);$('#amtB').setAttribute('opacity',0);bench.classList.remove('unfair');
+      C.narrow.vol=0;C.wide.vol=0;C.jug.vol=200;drawAll();face('ahe','ahe_happy');face('achoo','achoo_think');say('阿禾','换个办法！');later(marketChoice,900)},1600);
+  });
+}
+function measureBoth(){
+  phase='busy'; face('ahe','ahe_happy'); say('阿禾','先量 200！');
+  later(()=>beginPour('jug','narrow',()=>{
+    later(()=>{tween(900,e=>{C.jug.vol=200*e;drawAll()});say('阿禾','再量 200！');prog(6,.5)},1500);
+    later(()=>beginPour('jug','wide',()=>{
+      later(()=>{bench.classList.add('open');face('ahe','ahe_wow');face('achoo','achoo_smile');llMove(600,200);say('阿禾','开市啦！');prog(7)},1500);
+      showNext(()=>$('#end').classList.add('on'),2800);
+    },false),2700);
+  },false),900);
+}
+Object.values(C).forEach(c=>c.body.addEventListener('pointerdown',e=>{if(phase!=='pouring'||c!==S)return;e.preventDefault();pouring=true;last=0;hand.classList.remove('on');clearTimeout(pourHintT)}));
+['pointerup','pointercancel','blur'].forEach(ev=>window.addEventListener(ev,()=>{if(pouring){pouring=false;if(phase==='pouring')armPourHint()}}));
+Object.values(C).forEach(c=>c.body.addEventListener('pointerleave',()=>{if(pouring&&c===S){pouring=false;armPourHint()}}));
+document.querySelectorAll('.cup[data-k=narrow],.cup[data-k=wide]').forEach(c=>c.addEventListener('click',()=>act4Pick(c.dataset.k)));
+document.querySelectorAll('.cup').forEach(c=>c.addEventListener('click',()=>evidencePick(c.dataset.k)));
+
+/* ---------- flow ---------- */
+function resetBench(){
+  clearAll(); seen.clear(); phase='idle';
+  document.querySelectorAll('.cup').forEach(c=>c.classList.remove('seen','hint'));
+  hideOpts(); hush(); guideTo(null);
+  bench.classList.remove('blink','observing'); llLight(true);
+  face('ahe','ahe_happy'); face('achoo','achoo_smile');
+  $('#end').classList.remove('on');
+  resetPour(); resetAct6(); $('#cntN').style.opacity='';
+}
+function toBench(){
+  gen++; inVideo=false; vidSearch='done'; endVidSearch(); $('#skip').style.display='none'; hush(); vid.pause(); prog(1,0);
+  resetBench();
+  ll.style.transition='none'; llMove(470,40); void ll.getBBox(); ll.style.transition='';
+  $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go');
+  later(()=>{bench.classList.add('on'); llMove(...HOME); vid.style.visibility='hidden';},350);
+  later(startObserve,1300);
+}
+function startObserve(){
+  phase='observe'; face('ahe','ahe_happy'); face('achoo','achoo_smile'); hush();
+  armHint(); bench.classList.add('observing'); showChip('点一点杯子<b>0 / 3</b>'); guideTo('narrow');
+}
+function startVideo(){
+  gen++; $('#start').style.display='none'; resetBench(); bench.classList.remove('on'); vid.style.visibility='';
+  $('#skip').style.display='block'; inVideo=true; vidSearch='idle'; endVidSearch(); prog(0,0); vid.currentTime=0; vid.play().catch(()=>{}); requestAnimationFrame(watchVid);
+}
+/* jump to any act from the progress bar */
+function enterBench(){
+  gen++; inVideo=false; vidSearch='done'; endVidSearch(); vid.pause(); vid.style.visibility='hidden';
+  $('#start').style.display='none'; $('#skip').style.display='none';
+  resetBench(); bench.classList.add('on');
+  ll.style.transition='none'; llMove(...HOME); void ll.getBBox(); ll.style.transition='';
+}
+function jumpTo(a){
+  if(a===0){startVideo();return}
+  if(a===1){$('#start').style.display='none';toBench();return}
+  enterBench();
+  if(a===2){['narrow','wide','measure'].forEach(k=>{seen.add(k);document.querySelector('#cup-'+k).classList.add('seen')});toPredict()}
+  else if(a===3){toPour()}
+  else if(a===4){firstCup='narrow';C.jug.vol=0;C.narrow.vol=0;C.wide.vol=200;drawAll();toEvidence()}
+  else if(a===5){toPrinciple()}
+  else if(a===6){toMarket()}
+}
+document.querySelectorAll('#prog .seg').forEach(b=>b.addEventListener('click',()=>jumpTo(+b.dataset.a)));
+$('#play').onclick=startVideo;
+$('#restart').onclick=startVideo;
+$('#jump').onclick=()=>{$('#start').style.display='none';toBench()};
+$('#skip').onclick=toBench;
+$('#again').onclick=toBench;
+</script>
+</body>
+</html>
