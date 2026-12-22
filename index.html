@@ -165,7 +165,7 @@ video{object-fit:contain;display:block;pointer-events:none}
   <div id="modal" hidden>
     <section role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
       <h2 id="pauseTitle">歇一会儿</h2>
-      <div class="settings"><button id="ccMenu" class="pill" aria-pressed="true">开场字幕</button><button id="voiceMenu" class="pill" aria-pressed="false">互动台词朗读</button></div>
+      <div class="settings"><button id="ccMenu" class="pill" aria-pressed="true">开场字幕</button><button id="voiceMenu" class="pill" aria-pressed="true">互动台词朗读</button></div>
       <h3>选择一幕</h3>
       <div id="prog" role="navigation" aria-label="进度，点一段跳到那一幕"><button class="seg" data-a="0" aria-label="跳到开场"><i></i><span>开场</span></button><button class="seg" data-a="1" aria-label="跳到观察"><i></i><span>观察</span></button><button class="seg" data-a="2" aria-label="跳到猜想"><i></i><span>猜想</span></button><button class="seg" data-a="3" aria-label="跳到倾倒"><i></i><span>倾倒</span></button><button class="seg" data-a="4" aria-label="跳到证据"><i></i><span>证据</span></button><button class="seg" data-a="5" aria-label="跳到原理"><i></i><span>原理</span></button><button class="seg" data-a="6" aria-label="跳到集市"><i></i><span>集市</span></button></div>
       <div class="row"><button class="btn primary" id="resume" data-icon="play">继续</button><button class="btn" id="seekNow" data-icon="cup">找量杯</button><button class="btn" id="home" data-icon="home">回首页</button></div>
@@ -1080,7 +1080,7 @@ document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterb
 $('readIcon').innerHTML=ico('sound')
 const names={jug:'量杯',tall:'高瘦杯',wide:'矮胖杯'},keys=Object.keys(names)
 const pos={jug:{kind:'jug',x:420,y:555},tall:{kind:'tall',x:652,y:555},wide:{kind:'wide',x:877,y:555}}
-let scale=1, time=0, age=0, lastFrame=0, idle=0, scene='home', phase='home', act=0, timers=[], revision=0, paused=false, reader=false, cc=true, muted=false, menuFocus, movieRunning=false,quietUntil=0
+let scale=1, time=0, age=0, lastFrame=0, idle=0, scene='home', phase='home', act=0, timers=[], revision=0, paused=false, reader=true, cc=true, muted=false, menuFocus, movieRunning=false,quietUntil=0
 let seen=new Set(),guess='',glow='',lightTime=0,bee={x:688,y:244,tx:688,ty:244,dir:-1},vol={jug:0,tall:0,wide:0}
 let press=null, drag=null, flow=null, hold=null, motion=null, faceTill=0, mouth='', refill=0, stand=0, clinkAt=0, finalTime=0, arrived=0
 let blocks=[], nCount=0,wCount=0,blockLift=0,blockTime=0,blockHome=null,holdPoint=null,guard=false
